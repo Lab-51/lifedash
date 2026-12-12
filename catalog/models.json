@@ -1,6 +1,6 @@
 {
   "catalogVersion": 1,
-  "updatedAt": "2026-08-01T00:00:00.000Z",
+  "updatedAt": "2026-12-12T00:00:00.000Z",
   "models": [
     {
       "id": "qwen3-14b",
@@ -23,6 +23,28 @@
       "toolCalling": true,
       "contextLength": 40960,
       "notes": "Strong agentic/tool-calling model. Vendor lists 119 languages incl. Czech and Slovak. Hybrid thinking modes."
+    },
+    {
+      "id": "glm-4.6v-flash",
+      "displayName": "GLM-4.6V Flash 9B (Q4_K_M)",
+      "vendor": "Z.ai (Zhipu)",
+      "originCountry": "CN",
+      "license": "MIT",
+      "role": "chat",
+      "parameters": "9B",
+      "files": [
+        {
+          "quant": "Q4_K_M",
+          "url": "https://huggingface.co/ggml-org/GLM-4.6V-Flash-GGUF/resolve/8166025cb5d128bdeec59e03d624e5bf07295139/GLM-4.6V-Flash-Q4_K_M.gguf",
+          "sha256": "10910372ab8a31a11b46d34cc54b1e8ff275e893c3d8787008497d000ac0e4e6",
+          "sizeBytes": 6166577888
+        }
+      ],
+      "minRamGB": 16,
+      "languages": ["en", "zh"],
+      "toolCalling": true,
+      "contextLength": 131072,
+      "notes": "Z.ai's small local model (glm4 architecture), the ungated ggml-org (llama.cpp) conversion. About 6 GB at Q4_K_M, so it leaves room for whisper on a 12 GB GPU. Text-only here (no mmproj vision projector). The vendor names English and Chinese only. Its chat template has a tool-call section, but tool calling through the built-in runtime is not yet tested."
     },
     {
       "id": "qwen3-4b",

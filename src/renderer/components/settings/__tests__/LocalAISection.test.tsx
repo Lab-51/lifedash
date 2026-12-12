@@ -640,12 +640,14 @@ describe('LocalAISection — runtime card (fed by the SAME useRuntimeStatus hook
 });
 
 describe('shipped catalog — tool-calling flags match what Task 3 verified per GGUF', () => {
-  // Guards the product-honesty claim at its source: these four are the only chat
+  // Guards the product-honesty claim at its source: these five are the only chat
   // models whose embedded chat template has a tools section. Mistral-7B's model
-  // card advertises function calling the shipped GGUF cannot do.
-  const TOOL_CALLERS = ['qwen3-14b', 'qwen3-4b', 'mistral-small-3.2-24b', 'llama-3.1-8b'];
+  // card advertises function calling the shipped GGUF cannot do. GLM-4.6V Flash
+  // was checked 2026-12-12 from the pinned GGUF's embedded template (a `# Tools`
+  // block with GLM's <tool_call>/<arg_key> XML format); not yet run end to end.
+  const TOOL_CALLERS = ['qwen3-14b', 'qwen3-4b', 'glm-4.6v-flash', 'mistral-small-3.2-24b', 'llama-3.1-8b'];
 
-  it('marks exactly the four verified chat models as tool-calling', () => {
+  it('marks exactly the five verified chat models as tool-calling', () => {
     const chat = (bundledCatalog.models as CatalogModel[]).filter((m) => m.role === 'chat');
     expect(
       chat
