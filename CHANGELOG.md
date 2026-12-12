@@ -3,6 +3,10 @@
 All notable changes per released version. Generated from git history; newest first.
 Commit subjects are truncated to their headline clause — see `git log` for full rationale.
 
+## v2.22.1 — 2026-12-12
+- release: prep v2.22.1
+- fix(brief): write the brief in the language actually spoken when the transcription preset is fixed
+
 ## v2.22.0 — 2026-12-12
 - release: prep v2.22.0
 - feat(ai): live model lists for cloud providers and list prices in Settings
