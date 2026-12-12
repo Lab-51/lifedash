@@ -70,7 +70,7 @@ describe('StepLocalBuiltin — hardware summary and shortlist', () => {
     expect(await screen.findByText(/Your machine reports 32 GB of memory/)).toBeInTheDocument();
     // A shortlist, not the whole catalogue — the rest is one visible click away.
     expect(screen.getAllByRole('listitem').filter((li) => li.querySelector('button'))).toHaveLength(4);
-    expect(screen.getByRole('button', { name: /Show all 8 models/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Show all 9 models/ })).toBeInTheDocument();
   });
 
   it('reuses the single hedged best-match rationale rather than restating it', async () => {
@@ -88,9 +88,9 @@ describe('StepLocalBuiltin — hardware summary and shortlist', () => {
   it('expands to the full fitting list on request', async () => {
     render(<StepLocalBuiltin {...props()} />);
 
-    fireEvent.click(await screen.findByRole('button', { name: /Show all 8 models/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /Show all 9 models/ }));
 
-    expect(screen.getAllByRole('listitem').filter((li) => li.querySelector('button'))).toHaveLength(9);
+    expect(screen.getAllByRole('listitem').filter((li) => li.querySelector('button'))).toHaveLength(10);
     expect(screen.getByRole('button', { name: /Show fewer/ })).toBeInTheDocument();
   });
 });
