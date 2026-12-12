@@ -114,8 +114,7 @@ const CONSOLIDATION_EXEMPT_TASKS: Set<AITaskType> = new Set(['embedding', 'trans
 const KNOWN_MODELS: Record<AIProviderName, { id: string; label: string }[]> = {
   openai: [
     { id: 'gpt-5.2', label: 'GPT-5.2 (Flagship)' },
-    { id: 'gpt-5-mini', label: 'GPT-5 Mini' },
-    { id: 'o4-mini', label: 'o4-mini (Reasoning)' },
+    { id: 'gpt-6.1-terra', label: 'GPT-6.1 Terra' },
     { id: 'gpt-4o-mini', label: 'GPT-4o Mini (Budget)' },
   ],
   anthropic: [
@@ -159,7 +158,7 @@ type ModelPreset = { flagship: string; efficient: string };
 // only routable built-in models are the ones on this machine's disk. Its presets
 // are derived from the downloaded list in builtinPresets() below.
 const RECOMMENDED_MODELS: Record<Exclude<AIProviderName, 'builtin'>, ModelPreset> = {
-  openai: { flagship: 'gpt-5.2', efficient: 'gpt-5-mini' },
+  openai: { flagship: 'gpt-5.2', efficient: 'gpt-6.1-terra' },
   anthropic: { flagship: 'claude-opus-4-6', efficient: 'claude-sonnet-4-6' },
   // Auto-assign uses GA (non-preview) Gemini so it never routes to a preview
   // endpoint the user may not have access to.

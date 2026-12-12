@@ -537,7 +537,10 @@ export interface ResolvedProvider {
 }
 
 const DEFAULT_MODELS: Record<AIProviderName, string> = {
-  openai: 'gpt-5-mini',
+  // gpt-5-mini was shut down 2026-12-11; OpenAI's deprecations page names gpt-6.1-terra
+  // as its replacement. UNTESTED: no live call yet, and its default reasoning effort under
+  // small output caps (live triage's 1024) is unmeasured; see minimalReasoning.ts.
+  openai: 'gpt-6.1-terra',
   anthropic: 'claude-haiku-4-5-20251001',
   google: 'gemini-2.5-flash',
   ollama: 'llama3.2',
@@ -800,7 +803,7 @@ export async function resolveTaskModel(taskType: string): Promise<ResolvedProvid
     providerName: fallbackProvider.name as AIProviderName,
     apiKeyEncrypted: fallbackProvider.apiKeyEncrypted,
     baseUrl: fallbackProvider.baseUrl,
-    model: DEFAULT_MODELS[fallbackProvider.name as AIProviderName] ?? 'gpt-5-mini',
+    model: DEFAULT_MODELS[fallbackProvider.name as AIProviderName] ?? 'gpt-6.1-terra',
     temperature: withTemperature(fallbackProvider.name as AIProviderName, undefined),
     maxTokens: withFloor(fallbackProvider.name as AIProviderName, undefined),
   };

@@ -232,7 +232,7 @@ describe('TwinWizard — SOTA gate', () => {
     const [key, value] = setSetting.mock.calls[0] as [string, string];
     expect(key).toBe('ai.taskModels');
     const parsed = JSON.parse(value);
-    expect(parsed.twin_interview).toEqual({ providerId: 'p1', model: 'gpt-5-mini' });
+    expect(parsed.twin_interview).toEqual({ providerId: 'p1', model: 'gpt-6.1-terra' });
   });
 });
 

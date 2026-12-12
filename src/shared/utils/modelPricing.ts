@@ -18,7 +18,10 @@ export interface ModelPrice {
 export const PRICING_CHECKED = '2026-02';
 
 const PRICES: Record<string, ModelPrice> = {
-  // OpenAI: GPT-5 family (checked 2026-02)
+  // OpenAI: current small default (checked 2026-12-12 on the OpenAI pricing page)
+  'gpt-6.1-terra': { inputPerM: 1.0, outputPerM: 5.0 },
+  // OpenAI: GPT-5 family (checked 2026-02). gpt-5 and gpt-5-mini were shut down
+  // 2026-12-11 and o3-mini/o4-mini on 2026-10-23; kept so older ai_usage rows still price.
   'gpt-5.2': { inputPerM: 1.75, outputPerM: 14.0 },
   'gpt-5': { inputPerM: 1.25, outputPerM: 10.0 },
   'gpt-5-mini': { inputPerM: 0.25, outputPerM: 2.0 },

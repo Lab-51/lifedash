@@ -262,7 +262,7 @@ describe('resolveTaskModel — chat-class inheritance covers every AITaskType (A
     const resolved = await resolveTaskModel('summarization');
 
     expect(resolved!.providerId).toBe('cloud-1');
-    expect(resolved!.model).toBe('gpt-5-mini'); // DEFAULT_MODELS.openai, not an inherited model
+    expect(resolved!.model).toBe('gpt-6.1-terra'); // DEFAULT_MODELS.openai, not an inherited model
     expect(resolved!.temperature).toBeUndefined();
     // No cap is fabricated for summarization from an absent value (BRIEF-QUAL.1).
     expect(resolved!.maxTokens).toBeUndefined();

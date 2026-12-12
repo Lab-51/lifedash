@@ -34,7 +34,7 @@ export type TwinCreationMode = 'quick' | 'deep' | 'history';
  *  Every frontier provider in FRONTIER_PROVIDERS has an entry so the one-tap can
  *  auto-route to whichever the user configured (Gemini included — its adapter is live). */
 const FRONTIER_DEFAULT_MODEL: Partial<Record<AIProviderName, string>> = {
-  openai: 'gpt-5-mini',
+  openai: 'gpt-6.1-terra',
   anthropic: 'claude-sonnet-4-6',
   google: 'gemini-2.5-flash',
 };
