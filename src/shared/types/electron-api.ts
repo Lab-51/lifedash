@@ -306,6 +306,12 @@ export interface ElectronAPI {
   // LM Studio health check
   checkLmStudio: () => Promise<{ running: boolean; models: string[] }>;
 
+  // Live chat-model list of a connected cloud provider. ok:false means fall back to the built-in list.
+  listProviderModels: (
+    id: string,
+    force?: boolean,
+  ) => Promise<{ ok: boolean; models: { id: string; label: string }[]; error?: string }>;
+
   // Built-in (bundled llama.cpp) runtime readiness — inspection only, never starts it
   checkBuiltinRuntime: () => Promise<{
     binaryPresent: boolean;

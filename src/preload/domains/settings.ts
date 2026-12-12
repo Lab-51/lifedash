@@ -33,6 +33,9 @@ export const settingsBridge = {
   // LM Studio health check
   checkLmStudio: () => ipcRenderer.invoke('ai:check-lmstudio'),
 
+  // Live chat-model list of a connected cloud provider (cached 24 h in main)
+  listProviderModels: (id: string, force?: boolean) => ipcRenderer.invoke('ai:list-models', id, force === true),
+
   // Built-in (bundled llama.cpp) runtime readiness — inspection only, never starts it
   checkBuiltinRuntime: () => ipcRenderer.invoke('ai:check-builtin'),
 

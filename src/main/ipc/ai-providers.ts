@@ -17,8 +17,9 @@ import { ipcMain, type BrowserWindow } from 'electron';
 import { eq, desc, sql, gte } from 'drizzle-orm';
 import { getDb } from '../db/connection';
 import { aiProviders, aiUsage } from '../db/schema';
-import { encryptString, isEncryptionAvailable } from '../services/secure-storage';
+import { encryptString, decryptString, isEncryptionAvailable } from '../services/secure-storage';
 import { testConnection, clearProviderCache } from '../services/ai-provider';
+import { listProviderModels, clearModelCatalogCache } from '../services/providerModelCatalog';
 import { status, stop as stopBuiltin, getModelsDir, listAvailableModels } from '../services/llamaRuntimeService';
 import { emitRuntimeStatus, getRuntimeSnapshot, initRuntimeTelemetry } from '../services/runtimeTelemetry';
 import type { AIProviderName } from '../../shared/types';
@@ -104,6 +105,7 @@ export function registerAIProviderHandlers(mainWindow: BrowserWindow): void {
     }
     const [row] = await db.update(aiProviders).set(updates).where(eq(aiProviders.id, validId)).returning();
     clearProviderCache(validId);
+    clearModelCatalogCache(validId);
     notifyIfBuiltin(row?.name);
     return toAIProvider(row);
   });
@@ -117,6 +119,7 @@ export function registerAIProviderHandlers(mainWindow: BrowserWindow): void {
     const [existing] = await db.select({ name: aiProviders.name }).from(aiProviders).where(eq(aiProviders.id, validId));
     await db.delete(aiProviders).where(eq(aiProviders.id, validId));
     clearProviderCache(validId);
+    clearModelCatalogCache(validId);
     notifyIfBuiltin(existing?.name);
   });
 
@@ -129,6 +132,18 @@ export function registerAIProviderHandlers(mainWindow: BrowserWindow): void {
     const [row] = await db.select().from(aiProviders).where(eq(aiProviders.id, validId));
     if (!row) throw new Error('Provider not found');
     return testConnection(row.name as AIProviderName, row.apiKeyEncrypted, row.baseUrl);
+  });
+
+  // List the chat models a cloud provider offers to this key (cached 24 h in main).
+  // Never throws for a provider-side failure: the renderer falls back to its built-in list.
+  // The key is decrypted here and never returned to the renderer.
+  ipcMain.handle('ai:list-models', async (_event, id: unknown, force: unknown) => {
+    const validId = validateInput(idParamSchema, id);
+    const db = getDb();
+    const [row] = await db.select().from(aiProviders).where(eq(aiProviders.id, validId));
+    if (!row) throw new Error('Provider not found');
+    const apiKey = row.apiKeyEncrypted ? decryptString(row.apiKeyEncrypted) : undefined;
+    return listProviderModels(row.id, row.name as AIProviderName, apiKey, row.baseUrl, { force: force === true });
   });
 
   // Check if OS-level encryption is available

@@ -30,6 +30,7 @@ import { recordGeneration, type GenerationTiming } from './runtimeTelemetry';
 import { minimalReasoningOptions } from './minimalReasoning';
 import type { AIProviderName, AITaskType, TaskModelConfig, TwinLearningModelInfo } from '../../shared/types';
 import { isLocalProvider } from '../../shared/types/ai';
+import { estimateCostUsd as estimateCost } from '../../shared/utils/modelPricing';
 
 const log = createLogger('AI');
 
@@ -45,36 +46,6 @@ const TEST_MODELS: Record<AIProviderName, string> = {
   kimi: 'kimi-k2.5',
   lmstudio: 'default',
   builtin: 'default',
-};
-
-// Pricing per token (USD). Prices sourced from provider pricing pages (Feb 2026).
-// Local models (Ollama) are free. Unknown models default to 0.
-interface TokenPricing {
-  input: number;
-  output: number;
-}
-const MODEL_PRICING: Record<string, TokenPricing> = {
-  // OpenAI — GPT-5 family
-  'gpt-5.2': { input: 1.75 / 1e6, output: 14.0 / 1e6 },
-  'gpt-5': { input: 1.25 / 1e6, output: 10.0 / 1e6 },
-  'gpt-5-mini': { input: 0.25 / 1e6, output: 2.0 / 1e6 },
-  // OpenAI — Reasoning
-  'o4-mini': { input: 1.1 / 1e6, output: 4.4 / 1e6 },
-  'o3-mini': { input: 1.1 / 1e6, output: 4.4 / 1e6 },
-  // OpenAI — Legacy (still available in API)
-  'gpt-4o': { input: 2.5 / 1e6, output: 10.0 / 1e6 },
-  'gpt-4o-mini': { input: 0.15 / 1e6, output: 0.6 / 1e6 },
-  // Anthropic
-  'claude-sonnet-4-5-20250929': { input: 3.0 / 1e6, output: 15.0 / 1e6 },
-  'claude-haiku-4-5-20251001': { input: 0.8 / 1e6, output: 4.0 / 1e6 },
-  // Google Gemini — published Google AI list prices (Feb 2026 tier). Preview
-  // models omitted (pricing not final) — they fall back to 0 like other unknowns.
-  'gemini-2.5-pro': { input: 1.25 / 1e6, output: 10.0 / 1e6 },
-  'gemini-2.5-flash': { input: 0.3 / 1e6, output: 2.5 / 1e6 },
-  'gemini-2.5-flash-lite': { input: 0.1 / 1e6, output: 0.4 / 1e6 },
-  // Kimi (Moonshot)
-  'kimi-k2.5': { input: 1.0 / 1e6, output: 4.0 / 1e6 },
-  'kimi-k2.5-preview': { input: 1.0 / 1e6, output: 4.0 / 1e6 },
 };
 
 /** Recovery hint shown when a local runtime rejects an oversized request (HTTP 400). */
@@ -102,13 +73,6 @@ function safeRecordTelemetry(timing: GenerationTiming): void {
   } catch (telemetryError) {
     log.error('Failed to record runtime telemetry:', telemetryError);
   }
-}
-
-/** Estimate cost in USD from token counts and model ID. Returns 0 for unknown/local models. */
-function estimateCost(model: string, inputTokens: number, outputTokens: number): number {
-  const pricing = MODEL_PRICING[model];
-  if (!pricing) return 0;
-  return inputTokens * pricing.input + outputTokens * pricing.output;
 }
 
 // Provider factory type — callable provider instances that return a LanguageModel

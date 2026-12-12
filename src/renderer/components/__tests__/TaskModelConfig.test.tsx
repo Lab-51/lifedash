@@ -774,3 +774,36 @@ describe('TaskModelConfig — local-chat consolidation guard (AI-RESIL.1 Task 3)
     });
   });
 });
+
+describe('buildCloudModelOptions', () => {
+  const known = [
+    { id: 'gpt-5.2', label: 'GPT-5.2 (Flagship)' },
+    { id: 'gpt-4o-mini', label: 'GPT-4o Mini (Budget)' },
+  ];
+
+  it('falls back to the hardcoded list, with prices, when no live list loaded', async () => {
+    const { buildCloudModelOptions } = await import('../TaskModelConfig');
+    expect(buildCloudModelOptions(known, undefined, '')).toEqual([
+      { id: 'gpt-5.2', label: 'GPT-5.2 (Flagship)', description: '$1.75 / $14 per 1M' },
+      { id: 'gpt-4o-mini', label: 'GPT-4o Mini (Budget)', description: '$0.15 / $0.6 per 1M' },
+    ]);
+  });
+
+  it('uses the live list: curated ids first with their labels, retired ids dropped, unknown prices labelled', async () => {
+    const { buildCloudModelOptions } = await import('../TaskModelConfig');
+    const live = [
+      { id: 'gpt-5.2', label: 'gpt-5.2' },
+      { id: 'gpt-6', label: 'gpt-6' },
+    ];
+    expect(buildCloudModelOptions(known, live, '')).toEqual([
+      { id: 'gpt-5.2', label: 'GPT-5.2 (Flagship)', description: '$1.75 / $14 per 1M' },
+      { id: 'gpt-6', label: 'gpt-6', description: 'Price unknown' },
+    ]);
+  });
+
+  it('keeps the saved model even when the provider no longer lists it', async () => {
+    const { buildCloudModelOptions } = await import('../TaskModelConfig');
+    const ids = buildCloudModelOptions(known, [{ id: 'gpt-6', label: 'gpt-6' }], 'gpt-4o-mini').map((m) => m.id);
+    expect(ids).toEqual(['gpt-6', 'gpt-4o-mini']);
+  });
+});

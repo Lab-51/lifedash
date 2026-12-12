@@ -15,6 +15,7 @@ import type {
 import type { LocalModelsView, ModelRole } from '../../shared/types/localModels';
 import { useLocalModels } from '../hooks/useLocalModels';
 import HudSelect from './HudSelect';
+import { formatModelPrice } from '../../shared/utils/modelPricing';
 
 // Human-readable labels for task types
 const TASK_TYPE_INFO: { type: AITaskType; label: string; description: string }[] = [
@@ -60,6 +61,35 @@ const TASK_TYPE_INFO: { type: AITaskType; label: string; description: string }[]
     description: 'Local vector generation for semantic search and Twin memory — pick a local, multilingual model',
   },
 ];
+
+/** Cloud providers whose model list is fetched live from the provider (ai:list-models). */
+const CATALOG_PROVIDERS: Set<AIProviderName> = new Set(['openai', 'anthropic', 'google', 'kimi']);
+
+/**
+ * Dropdown entries for a cloud provider: the live list when it loaded, else the
+ * hardcoded KNOWN_MODELS. Curated ids keep their friendly label and come first;
+ * the row's saved model is kept even when the provider no longer lists it, so
+ * opening Settings never silently blanks an assignment. Each entry carries its
+ * list price (or "Price unknown") as the option description.
+ */
+export function buildCloudModelOptions(
+  known: { id: string; label: string }[],
+  live: { id: string; label: string }[] | undefined,
+  current: string,
+): { id: string; label: string; description: string }[] {
+  const knownLabel = new Map(known.map((m) => [m.id, m.label]));
+  let base: { id: string; label: string }[];
+  if (live && live.length > 0) {
+    const liveIds = new Set(live.map((m) => m.id));
+    const curated = known.filter((m) => liveIds.has(m.id));
+    const rest = live.filter((m) => !knownLabel.has(m.id));
+    base = [...curated, ...rest];
+  } else {
+    base = known;
+  }
+  if (current && !base.some((m) => m.id === current)) base = [...base, { id: current, label: current }];
+  return base.map((m) => ({ ...m, description: formatModelPrice(m.id) ?? 'Price unknown' }));
+}
 
 /** Provider families that run entirely on the user's machine — no transcript leaves the device. */
 const LOCAL_PROVIDERS: Set<AIProviderName> = new Set(['ollama', 'lmstudio', 'builtin']);
@@ -285,7 +315,7 @@ function EmbeddingPrivacyHint({
 interface ModelSelectorProps {
   model: string;
   /** Dropdown entries for the row's provider (built-in: downloaded files only). */
-  models: { id: string; label: string }[];
+  models: { id: string; label: string; description?: string }[];
   /** Live-loaded ids for the Embedding row, when its provider offers a list. */
   embeddingOptions: string[];
   showEmbeddingDropdown: boolean;
@@ -349,7 +379,10 @@ function ModelSelector({
         onChange={onModelChange}
         placeholder="Select model"
         compact
-        options={[{ value: '', label: 'Select model' }, ...models.map((m) => ({ value: m.id, label: m.label }))]}
+        options={[
+          { value: '', label: 'Select model' },
+          ...models.map((m) => ({ value: m.id, label: m.label, description: m.description })),
+        ]}
       />
     );
   }
@@ -370,7 +403,10 @@ function ModelSelector({
       onChange={onModelChange}
       placeholder="Select model"
       compact
-      options={[{ value: '', label: 'Select model' }, ...models.map((m) => ({ value: m.id, label: m.label }))]}
+      options={[
+        { value: '', label: 'Select model' },
+        ...models.map((m) => ({ value: m.id, label: m.label, description: m.description })),
+      ]}
     />
   );
 }
@@ -593,6 +629,8 @@ const TaskModelConfig = forwardRef<TaskModelConfigHandle, TaskModelConfigProps>(
   const [customModel, setCustomModel] = useState<Record<AITaskType, string>>({} as Record<AITaskType, string>);
   // Live loaded model ids per local runtime (populated best-effort from the bridge).
   const [liveModels, setLiveModels] = useState<LiveModels>({});
+  // Live chat-model lists of the enabled cloud providers, keyed by provider row id.
+  const [cloudModels, setCloudModels] = useState<Record<string, { id: string; label: string }[]>>({});
   // Per-task override forcing the free-text input (the Embedding "Custom…" mode).
   const [customMode, setCustomMode] = useState<Record<AITaskType, boolean>>({} as Record<AITaskType, boolean>);
   const [saving, setSaving] = useState(false);
@@ -611,6 +649,38 @@ const TaskModelConfig = forwardRef<TaskModelConfigHandle, TaskModelConfigProps>(
   )
     .sort()
     .join(',');
+
+  // Stable key of the enabled cloud provider rows that hold a key, for the fetch below.
+  const cloudCatalogKey = enabledProviders
+    .filter((p) => CATALOG_PROVIDERS.has(p.name) && p.hasApiKey)
+    .map((p) => p.id)
+    .sort()
+    .join(',');
+
+  // Ask each enabled cloud provider which chat models this key can use. Best effort:
+  // a failure (offline, bad key, bridge absent in tests) keeps the hardcoded list.
+  useEffect(() => {
+    let cancelled = false;
+    const ids = cloudCatalogKey ? cloudCatalogKey.split(',') : [];
+    async function loadCloudModels() {
+      const next: Record<string, { id: string; label: string }[]> = {};
+      await Promise.all(
+        ids.map(async (id) => {
+          try {
+            const res = await window.electronAPI?.listProviderModels?.(id);
+            if (res?.ok && res.models.length > 0) next[id] = res.models;
+          } catch {
+            // Provider unreachable: this row keeps the hardcoded list.
+          }
+        }),
+      );
+      if (!cancelled) setCloudModels(next);
+    }
+    if (ids.length > 0) void loadCloudModels();
+    return () => {
+      cancelled = true;
+    };
+  }, [cloudCatalogKey]);
 
   // Downloaded built-in GGUFs — the only routable ones. Shared hook rather than a
   // one-shot read: it re-reads the view whenever a download finishes, so a model
@@ -730,7 +800,9 @@ const TaskModelConfig = forwardRef<TaskModelConfigHandle, TaskModelConfigProps>(
       const role: ModelRole = type === 'embedding' ? 'embedding' : 'chat';
       return builtinModels.filter((m) => m.role === role).map((m) => ({ id: m.id, label: m.label }));
     }
-    return KNOWN_MODELS[name] || [];
+    const known = KNOWN_MODELS[name] || [];
+    if (!CATALOG_PROVIDERS.has(name)) return known;
+    return buildCloudModelOptions(known, cloudModels[providerId], draft[type]?.model ?? '');
   };
 
   const handleSave = async () => {
