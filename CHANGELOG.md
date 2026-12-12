@@ -3,6 +3,13 @@
 All notable changes per released version. Generated from git history; newest first.
 Commit subjects are truncated to their headline clause — see `git log` for full rationale.
 
+## v2.22.0 — 2026-12-12
+- release: prep v2.22.0
+- feat(ai): live model lists for cloud providers and list prices in Settings
+- feat(local-ai): add GLM-4.6V Flash 9B (Q4_K_M) to the built-in model catalog
+- fix(ai): replace the retired gpt-5-mini default with gpt-6.1-terra
+- test(setup-wizard): count GLM-4.6V Flash in the fitting-models list
+
 ## v2.21.1 — 2026-11-26
 - release: prep v2.21.1
 - fix(transcription): park a call only when live transcription is far slower than real time
