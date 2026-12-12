@@ -46,6 +46,7 @@ import { buildRoster, formatRosterBlock, type RosterEntry } from './participantR
 import { buildOwnerVerifier } from './ownerVerificationService';
 import { readBriefLanguageSetting } from './briefLanguageSettings';
 import { resolveBriefLanguage } from '../../shared/brief/briefLanguage';
+import { spokenLanguageSignal } from '../../shared/brief/spokenLanguage';
 import { MeetingStructureSchema, type Commitment, type MeetingStructure } from '../../shared/types/briefStructure';
 import type { MeetingBrief, ActionItem, ActionItemStatus, MeetingTemplateType } from '../../shared/types';
 import { MEETING_TEMPLATES } from '../../shared/types';
@@ -1145,10 +1146,16 @@ export async function generateBrief(meetingId: string): Promise<MeetingBrief | n
   //    them as inputs (it builds its own extraction-specific wording from them),
   //    the writer gets them as the rendered roster/language block.
   const roster = await buildRoster(meeting.id);
+  // The language actually spoken: on a fixed preset whisper's tally only echoes
+  // the preset, so the transcript text decides (see spokenLanguage.ts).
   const { name: langName } = resolveBriefLanguage(
     await readBriefLanguageSetting(),
     meeting.transcriptionLanguage,
-    loaded.transcriptionCoverage?.detectedLanguage ?? null,
+    spokenLanguageSignal(
+      meeting.transcriptionLanguage,
+      loaded.transcriptionCoverage?.detectedLanguage ?? null,
+      meeting.segments.map((segment) => segment.content),
+    ),
   );
   const systemPrompt = await buildBriefSystemPrompt(meeting, roster, langName);
 
@@ -1203,7 +1210,11 @@ async function buildActionSystemPrompt(meeting: {
   const actionLangName = resolveBriefLanguage(
     'transcript',
     meeting.transcriptionLanguage,
-    meeting.transcriptionCoverage?.detectedLanguage ?? null,
+    spokenLanguageSignal(
+      meeting.transcriptionLanguage,
+      meeting.transcriptionCoverage?.detectedLanguage ?? null,
+      (meeting.segments ?? []).map((segment) => segment.content),
+    ),
   ).name;
   if (actionLangName) {
     actionSystemPrompt += `\n\nIMPORTANT: The meeting transcript is in ${actionLangName}. Write action item descriptions in ${actionLangName}.`;
